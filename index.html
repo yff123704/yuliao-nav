@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>九大语聊公会导航栏</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="description" content="九大语聊公会导航栏，9 大公会 · 273 个平台，一站式查询与导航。">
+<meta property="og:title" content="九大语聊公会导航栏">
+<meta property="og:description" content="9 大公会 · 273 个平台，一站式语聊导航">
+<meta property="og:image" content="https://yff123704.github.io/-/icon.png">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<!-- 云服务 SDK：从云端数据库读取公会/平台数据，数据由云端统一维护 -->
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --line:#e6e9f0; --text:#1f2330;
+    --sub:#7a8194; --brand:#5b6cff; --brand2:#8a5bff; --ok:#16a34a;
+    --shadow:0 6px 24px rgba(40,50,90,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);min-height:100vh;
+  }
+  header{
+    background:linear-gradient(120deg,var(--brand),var(--brand2));
+    padding:24px 20px 8px;color:#fff;
+  }
+  .wrap{max-width:1100px;margin:0 auto}
+  header h1{font-size:22px;display:flex;align-items:center;gap:8px}
+  header p{opacity:.9;font-size:13px;margin-top:6px}
+  /* 搜索栏放在紫色标题区中间：标题下、统计上；滚动时吸顶 */
+  .searchdock{
+    position:sticky;top:0;z-index:40;
+    background:linear-gradient(120deg,var(--brand),var(--brand2));
+    box-shadow:0 4px 14px rgba(40,50,90,.12);
+  }
+  .searchdock .wrap{padding:6px 20px 10px}
+  .statsbar{background:linear-gradient(120deg,var(--brand),var(--brand2));padding:0 20px 16px;color:#fff}
+  .statsbar .stats{margin-top:0}
+  .searchbar{display:flex;gap:10px;align-items:center}
+  .searchbar input{
+    flex:1;min-width:0;padding:12px 16px;border:1px solid var(--line);border-radius:12px;
+    font-size:16px;outline:none;background:#f7f8fc;color:var(--text);font-family:inherit;
+  }
+  .searchbar input:focus{border-color:var(--brand);background:#fff}
+  .btn{
+    border:0;cursor:pointer;border-radius:12px;padding:13px 18px;font-size:14px;
+    font-weight:600;transition:.15s;background:#fff;color:var(--brand);
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn.dock-refresh{flex:0 0 auto;background:#eef0ff;color:var(--brand);padding:12px 14px;white-space:nowrap}
+  .btn.dock-refresh:hover{background:#e2e6ff}
+  .stats{margin-top:12px;font-size:12px;opacity:.92}
+  main{max-width:1100px;margin:24px auto;padding:0 20px}
+  .resource-bar{margin-bottom:18px}
+  .resource-entry{
+    display:flex;align-items:center;gap:12px;min-width:0;
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:12px 16px;text-decoration:none;color:var(--text);
+    box-shadow:var(--shadow);transition:.15s;
+  }
+  .resource-entry:hover{transform:translateY(-2px);border-color:var(--brand)}
+  .resource-icon{
+    width:36px;height:36px;flex:0 0 36px;border-radius:10px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;
+  }
+  .resource-info{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+  .resource-info strong{font-size:15px;font-weight:700}
+  .resource-info small{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .resource-go{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--brand)}
+  .quicksec{margin-bottom:6px}
+  .quickhead{font-size:13px;color:var(--sub);margin-bottom:10px;font-weight:600}
+  .quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .qchip{
+    display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid var(--line);
+    border-radius:14px;padding:12px;cursor:pointer;text-decoration:none;color:var(--text);
+    box-shadow:var(--shadow);transition:.15s;min-width:0;
+  }
+  .qchip:hover{transform:translateY(-2px);border-color:var(--brand)}
+  .qchip.best{border-color:#f0c36d;background:#fffdf6}
+  .qc-top{display:flex;align-items:center;gap:8px;min-width:0}
+  .qchip .dot{
+    width:28px;height:28px;border-radius:50%;flex:0 0 28px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:12px;
+  }
+  .qchip.best .dot{background:linear-gradient(135deg,#f7b955,#e8842a)}
+  .qc-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qc-meta{display:flex;align-items:center;gap:6px;min-height:16px}
+  .stars{font-size:13px;letter-spacing:1px;color:#f2b705;white-space:nowrap;line-height:1}
+  .stars-off{color:#d9dce3}
+  .qc-best{background:#fff1cf;color:#96690b;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;white-space:nowrap}
+  @media(max-width:380px){.qc-name{font-size:12px}.qc-best{font-size:10px}}
+  .section-title{font-size:15px;font-weight:700;margin:24px 0 12px;display:flex;align-items:center;gap:8px}
+  .section-title .cnt{font-size:12px;color:var(--sub);font-weight:400}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;
+  }
+  .card .top{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:44px;height:44px;border-radius:12px;flex:0 0 44px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));
+    color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;
+  }
+  .card h3{font-size:16px;line-height:1.3}
+  .card .url{font-size:12px;color:var(--sub)}
+  .gdesc{font-size:12px;color:var(--sub);line-height:1.5;margin-top:2px}
+  .tg{background:#f2f3f5;color:#6b7280;font-style:normal;font-size:10px;padding:1px 5px;border-radius:4px;margin-right:4px;vertical-align:middle}
+  .dirtag .tg{font-style:normal;font-size:10px;padding:1px 5px;border-radius:4px;margin-right:4px;vertical-align:middle}
+  .tg-热门{background:#fff0f0;color:#e5484d}
+  .tg-双端{background:#eef0ff;color:#5b6cff}
+  .tg-安卓{background:#e8f7ee;color:#16a34a}
+  .tg-主推{background:#fff4e6;color:#f0883e}
+  .tg-新上{background:#f3eefe;color:#7c5cff}
+  .tg-热榜{background:#ffeef5;color:#e94d8a}
+  .tg-推荐{background:#e6f6f8;color:#0ea5b7}
+  .tg-暂停{background:#f2f3f5;color:#9ca3af}
+  .tg-陪聊{background:#fffbe6;color:#d4a017}
+  .tg-新增{background:#eaf3ff;color:#2f80ed}
+  .tg-独家{background:#fff0e3;color:#e8590c}
+  .tg-视频台{background:#eef0ff;color:#5b6cff}
+  .tg-稳定{background:#e6f6f4;color:#0f8b8d}
+  .tg-停止{background:#ffecec;color:#d64545}
+  .tg-全部系列{background:#eef0f4;color:#5b6472}
+  .tg-全端{background:#f2ecff;color:#7c4dff}
+  .card .actions{display:flex;gap:8px;margin-top:auto}
+  .card .actions a,.card .actions button{
+    flex:1;text-align:center;text-decoration:none;padding:10px;border-radius:10px;
+    font-size:13px;font-weight:600;cursor:pointer;border:0;
+  }
+  .go{background:var(--brand);color:#fff}
+  .go:hover{filter:brightness(1.05)}
+  .guild{background:#eef0ff;color:var(--brand)}
+  .guild:hover{background:#e2e6ff}
+  .results{display:flex;flex-direction:column;gap:10px}
+  .pitem{
+    display:flex;flex-direction:column;align-items:stretch;background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);
+  }
+  .pitem-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pitem .pname{font-weight:600;font-size:15px}
+  .pitem .badge{font-size:12px;background:#eef0ff;color:var(--brand);padding:3px 9px;border-radius:999px}
+  .pitem .spacer{flex:1}
+  .pitem .reg{background:var(--brand);color:#fff;text-decoration:none;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600}
+  .pitem .reg:hover{filter:brightness(1.05)}
+  .pdesc{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.5}
+  /* 可展开分组：默认收起，点公会名才展开旗下平台 */
+  .dirgroup,.rgroup{
+    border:1px solid var(--line);border-radius:12px;background:var(--card);
+    margin-bottom:10px;overflow:hidden;
+  }
+  .dirgroup>summary,.rgroup>summary{
+    list-style:none;cursor:pointer;user-select:none;
+    display:flex;align-items:center;gap:9px;
+    padding:12px 14px;font-size:13px;font-weight:700;
+  }
+  .dirgroup>summary::-webkit-details-marker,
+  .rgroup>summary::-webkit-details-marker{display:none}
+  .dirgroup>summary::before,.rgroup>summary::before{
+    content:'▸';color:var(--brand);font-size:13px;display:inline-block;transition:transform .18s;
+  }
+  .dirgroup[open]>summary::before,.rgroup[open]>summary::before{transform:rotate(90deg)}
+  .dirgroup>summary:hover,.rgroup>summary:hover{background:#f7f8ff}
+  .dirgroup .cnt,.rgroup .cnt{
+    font-size:11px;font-weight:400;color:var(--sub);
+    background:#f0f2f7;border-radius:999px;padding:2px 9px;
+  }
+  .dirtags{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}
+  .ritems{display:flex;flex-direction:column;gap:10px;padding:0 12px 12px}
+  .dirtag{
+    font-size:13px;background:#fff;border:1px solid var(--line);color:var(--text);
+    text-decoration:none;padding:7px 12px;border-radius:9px;box-shadow:var(--shadow);transition:.15s;
+  }
+  .dirtag:hover{border-color:var(--brand);color:var(--brand)}
+  .empty{
+    text-align:center;color:var(--sub);padding:60px 20px;border:2px dashed var(--line);
+    border-radius:16px;margin-top:20px;
+  }
+  .emptymsg{text-align:center;color:var(--sub);padding:30px 20px;font-size:14px}
+  /* 代理说明正文：折叠标签复用 .newbie，这里只管正文排版 */
+  .ag-line{font-size:13px;line-height:1.85;color:var(--text)}
+  .disclaimer{max-width:1100px;margin:30px auto 40px;padding:0 20px}
+  .disclaimer .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+  .disclaimer h4{font-size:13px;color:var(--text);margin-bottom:8px}
+  .disclaimer ol{margin:0;padding-left:18px}
+  .disclaimer li{font-size:12px;color:var(--sub);line-height:1.7}
+  .hint{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.5}
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:#1f2330;color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:100;
+  }
+  .toast.show{opacity:1}
+  /* 筛选栏 */
+  .filtersec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:18px 0 12px;box-shadow:var(--shadow)}
+  .frow{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .frow.fhead{align-items:center;margin-top:0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+  .flabel{font-size:12px;color:var(--sub);font-weight:700;flex:0 0 62px;padding-top:6px}
+  .fchips{display:flex;flex-wrap:wrap;gap:7px;flex:1}
+  .fchip{border:1px solid var(--line);background:#f7f8fc;color:var(--text);border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap;font-family:inherit}
+  .fchip:hover{border-color:var(--brand);color:var(--brand)}
+  .fchip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+  .fchip.reset{margin-left:auto;background:transparent;color:var(--sub)}
+  .fchip.duptoggle{background:#fffbeb;border-color:#f0c36d;color:#8a5a00;font-weight:700}
+  .fchip.duptoggle.on{background:#f5a623;border-color:#f5a623;color:#fff}
+  .fchip.mini{padding:5px 10px;font-size:11px}
+  /* 新手参考：默认收起，点开才显示 */
+  .newbie{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+  .newbie>summary{
+    list-style:none;cursor:pointer;user-select:none;
+    display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:700;
+  }
+  .newbie>summary::-webkit-details-marker{display:none}
+  .newbie>summary::before{content:'▸';color:var(--brand);font-size:13px;display:inline-block;transition:transform .18s}
+  .newbie[open]>summary::before{transform:rotate(90deg)}
+  .newbie.nb-second{margin-top:8px;border-top:0;padding-top:0}
+  .newbie>summary .cnt{font-size:11px;font-weight:400;color:var(--sub);background:#f0f2f7;border-radius:999px;padding:2px 9px}
+  .nb-body{padding:12px 2px 2px;display:flex;flex-direction:column;gap:10px}
+  .nb-note{font-size:12px;color:var(--sub)}
+  .nb-row{display:flex;flex-wrap:wrap;gap:8px}
+  .nb-chip{
+    font-size:12px;font-family:inherit;cursor:pointer;
+    background:#f7f8ff;color:var(--brand);border:1px solid #e3e7ff;
+    border-radius:8px;padding:5px 12px;transition:.15s;
+  }
+  .nb-chip:hover{background:#e9edff;border-color:var(--brand)}
+  .nb-sub{font-size:12px;font-weight:700;color:var(--sub);margin-top:2px}
+  .nb-tip{font-size:11px;color:var(--sub)}
+  /* 跨公会重复平台对比 */
+  .dupsec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 18px;box-shadow:var(--shadow)}
+  .dupsec h3{font-size:14px;margin-bottom:6px}
+  .dupsec .hint{margin-bottom:10px}
+  .dupitem{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
+  .dupitem:last-child{margin-bottom:0}
+  .dupitem summary{cursor:pointer;padding:9px 12px;font-size:13px;font-weight:600;background:#fffbeb;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .dupitem summary::-webkit-details-marker{display:none}
+  .dupitem summary::after{content:'▾';margin-left:auto;color:var(--sub);font-size:11px}
+  .dupitem[open] summary::after{content:'▴'}
+  .dupcnt{font-size:11px;color:#8a5a00;background:#ffe9b8;padding:2px 8px;border-radius:999px;font-weight:600}
+  .duprows{padding:4px 12px 10px}
+  .duprow{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:8px 0;border-bottom:1px dashed var(--line);font-size:12px}
+  .duprow:last-child{border-bottom:0}
+  .duprow .gn{font-weight:700;flex:0 0 84px}
+  .duprow .gd{color:var(--sub);flex:1;min-width:180px;line-height:1.6}
+  .duprow .reg2{color:var(--brand);text-decoration:none;font-weight:700;white-space:nowrap;margin-left:auto}
+  /* 重复高亮 */
+  .ptag.is-dup{background:#fff5d6;border:1px solid #f0c36d;color:#8a5a00}
+  .dirtag.is-dup{background:#fff5d6;border-color:#f0c36d}
+  .pitem.is-dup{background:#fffaf0;border-color:#f0c36d}
+  .dup-badge{font-size:10px;background:#f5a623;color:#fff;padding:2px 6px;border-radius:4px;font-weight:700;white-space:nowrap;font-style:normal;margin-left:4px;vertical-align:middle}
+  @media(max-width:560px){.flabel{flex:0 0 100%;padding-top:0}.fchip.reset{margin-left:0}}
+  /* 顶部「调公会等级」弹窗 */
+  .btn.dock-contact{flex:0 0 auto;background:#fff1cf;color:#96690b;padding:12px 13px;white-space:nowrap}
+  .btn.dock-contact:hover{background:#ffe6b3}
+  .modal-mask{
+    position:fixed;inset:0;z-index:80;background:rgba(17,24,39,.55);backdrop-filter:blur(3px);
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-mask.open{display:flex}
+  .modal{
+    width:100%;max-width:380px;background:#fff;border-radius:18px;overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,.28);animation:popIn .18s ease-out;
+  }
+  @keyframes popIn{from{transform:translateY(12px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .modal-head h3{font-size:16px}
+  .modal-close{border:0;background:#f2f3f7;color:var(--sub);width:30px;height:30px;border-radius:50%;font-size:19px;line-height:1;cursor:pointer}
+  .modal-body{padding:4px 18px 8px}
+  .contact-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #f0f1f5}
+  .contact-row:last-child{border-bottom:0}
+  .contact-label{font-size:12px;color:var(--sub);flex:0 0 52px}
+  .contact-value{font-size:14px;font-weight:600;color:var(--text);flex:1;min-width:0;word-break:break-all;text-decoration:none}
+  a.contact-value:hover{color:var(--brand)}
+  .contact-copy{border:0;background:#eef0ff;color:var(--brand);border-radius:9px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .contact-copy:hover{background:#e2e6ff}
+  .modal-foot{padding:0 18px 18px;font-size:11px;color:var(--sub);line-height:1.6}
+  @media(max-width:420px){
+    .searchbar{flex-wrap:wrap}
+    .searchbar input{flex:1 1 100%}
+    .btn.dock-contact,.btn.dock-refresh{flex:1 1 0;padding:11px 8px;font-size:13px}
+    .contact-label{flex:0 0 42px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🎙️ 九大语聊公会导航栏</h1>
+    <p>语聊公会后台 · 一键搜索平台归属 · 多公会分享</p>
+  </div>
+</header>
+
+<div class="searchdock">
+  <div class="wrap">
+    <div class="searchbar">
+      <input id="search" type="text" placeholder="搜平台名 / 公会名 / 标签" autocomplete="off">
+      <button class="btn dock-contact" id="contactBtn" type="button">调公会等级</button>
+      <button class="btn dock-refresh" id="editBtn" title="本页面为只读导航，数据已内置在页面中；点此可重新加载">↻ 重载</button>
+    </div>
+  </div>
+</div>
+
+<div class="statsbar">
+  <div class="wrap"><div class="stats" id="stats"></div></div>
+</div>
+
+<main>
+  <section class="resource-bar">
+    <a class="resource-entry" href="https://mp.weixin.qq.com/s/snKSXxFbV1rZi49XZJ0qqA" target="_blank" rel="noopener noreferrer">
+      <span class="resource-icon">资</span>
+      <span class="resource-info">
+        <strong>语聊资料</strong>
+        <small>语聊资料 · 公会讲解 · 新人入门</small>
+      </span>
+      <span class="resource-go">阅读 →</span>
+    </a>
+  </section>
+
+  <section class="quicksec">
+    <div class="quickhead">⚡ 公会直达 <span style="font-weight:400;color:var(--sub)">· 按推荐指数排列</span></div>
+    <div class="quick" id="quick"></div>
+  </section>
+
+  <section class="filtersec">
+    <div class="frow fhead">
+      <span class="flabel">筛选</span>
+      <button type="button" class="fchip duptoggle" id="dupToggle">🔁 标记重复平台</button>
+      <button type="button" class="fchip reset mini" id="resetBtn">清除筛选</button>
+    </div>
+    <div class="frow">
+      <span class="flabel">端口</span>
+      <div class="fchips" id="fPort"></div>
+    </div>
+    <div class="frow">
+      <span class="flabel">标签</span>
+      <div class="fchips" id="fTag"></div>
+    </div>
+
+    <details class="newbie" id="newbie">
+      <summary>📌 适合新手<span class="cnt">点击展开</span></summary>
+      <div class="nb-body">
+        <div class="nb-note">适合新手扣字</div>
+        <div class="nb-row">
+          <button type="button" class="nb-chip" data-nb="他趣">他趣</button>
+          <button type="button" class="nb-chip" data-nb="觅友">觅友</button>
+          <button type="button" class="nb-chip" data-nb="闪糖">闪糖</button>
+        </div>
+        <div class="nb-row">
+          <button type="button" class="nb-chip" data-nb="糖聊">糖聊</button>
+          <button type="button" class="nb-chip" data-nb="青丝">青丝</button>
+          <button type="button" class="nb-chip" data-nb="花甜">花甜</button>
+        </div>
+        <div class="nb-row">
+          <button type="button" class="nb-chip" data-nb="绵绵">绵绵</button>
+          <button type="button" class="nb-chip" data-nb="饭友">饭友</button>
+          <button type="button" class="nb-chip" data-nb="友趣">友趣</button>
+        </div>
+        <div class="nb-tip">点平台名可直接查它属于哪些公会、有什么卖点。</div>
+      </div>
+    </details>
+
+    <details class="newbie nb-second" id="newbieVideo">
+      <summary>📺 视频台<span class="cnt">点击展开</span></summary>
+      <div class="nb-body">
+        <div class="nb-row">
+          <button type="button" class="nb-chip" data-nb="兴聊">兴聊</button>
+        </div>
+        <div class="nb-row">
+          <button type="button" class="nb-chip" data-nb="麦聊">麦聊</button>
+        </div>
+        <div class="nb-row">
+          <button type="button" class="nb-chip" data-nb="恋小宝兔呼恋小喵">恋小宝兔呼恋小喵</button>
+        </div>
+        <div class="nb-tip">点平台名可直接查它属于哪些公会、有什么卖点。</div>
+      </div>
+    </details>
+
+    <details class="newbie nb-second" id="agency">
+      <summary>📄 语聊代理说明（举例讲解）<span class="cnt">点击展开</span></summary>
+      <div class="nb-body">
+        <div class="ag-line">✅ 规则：别人用你的邀请码注册，把ID发给你，你提交平台，她就是你的下级聊手。 每个平台返点不一样，一般20%-40%，最高55%。</div>
+        <div class="ag-line">👉例子1：下级聊手一天赚1000，返点30%，你就能拿300。 如果你有10个这样的下级，一天就是300×10=3000。</div>
+        <div class="ag-line">👉例子2：你自己也做聊手，走自己的邀请链接注册、提交ID 一天赚500，额外拿30%返点，多赚150，合计到手650； 一天赚1000，额外多赚300，合计到手1300。 不用再走别人的邀请链接，自己拿返点。</div>
+        <div class="nb-tip">以上仅为举例测算，用于说明计算方式，不构成承诺；返点比例、结算与相关规则以对应平台官方协议为准。</div>
+      </div>
+    </details>
+  </section>
+
+  <div id="dupSection"></div>
+  <div id="content"></div>
+  <div class="empty" id="empty" style="display:none">
+    暂无数据。点「↻ 重新加载」重试；若持续为空请联系管理员。
+    <div style="margin-top:14px"><button class="btn" id="seedBtn">↻ 重新加载</button></div>
+  </div>
+
+</main>
+
+<footer class="disclaimer">
+  <div class="box">
+    <h4>【重要提示】</h4>
+    <ol>
+      <li>本页面仅为语聊 / 语音社交平台的导航与信息归集工具，仅做数据展示，不参与任何平台的结算、资金发放，亦不代表各平台官方；</li>
+      <li>所有入驻、绑定、结算、处罚等规则均以对应平台官方协议为准；平台政策可能随时调整，本页不保证信息永久同步，请以官方最新规则为准；</li>
+      <li>严禁利用本页面从事任何违反平台用户协议或法律法规的行为，禁止虚假包装、私下导流、诱导消费等；</li>
+      <li>使用者需自行承担入驻各平台带来的全部风险与损失；如平台方对展示内容有异议，可联系运营方下架相关信息。</li>
+    </ol>
+  </div>
+</footer>
+
+<!-- 调公会等级：联系方式弹窗（点遮罩 / 关闭按钮 / ESC 均可关闭） -->
+<div class="modal-mask" id="contactModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+    <div class="modal-head">
+      <h3 id="contactTitle">调公会等级</h3>
+      <button class="modal-close" id="contactClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="contact-row">
+        <span class="contact-label">QQ</span>
+        <a class="contact-value" id="qqLink" href="tencent://message/?uin=3399626749&amp;Site=&amp;Menu=yes" title="点击唤起 QQ 聊天">3399626749</a>
+        <button class="contact-copy" type="button" data-copy="3399626749">复制</button>
+      </div>
+      <div class="contact-row">
+        <span class="contact-label">微信</span>
+        <span class="contact-value">kb92134</span>
+        <button class="contact-copy" type="button" data-copy="kb92134">复制</button>
+      </div>
+      <div class="contact-row">
+        <span class="contact-label">公众号</span>
+        <span class="contact-value">李先生笔录</span>
+        <button class="contact-copy" type="button" data-copy="李先生笔录">复制</button>
+      </div>
+    </div>
+    <div class="modal-foot">点 QQ 号可唤起 QQ 聊天；三栏均可点「复制」。</div>
+  </div>
+</div>
+
+<!-- 公开页只读：不提供任何编辑 / 新增 / 删除入口，数据全部内置在页面中 -->
+<div class="toast" id="toast"></div>
+
+<script>
+// 各公会旗下平台均来自后台清单（含标签+卖点）；数据已内置，线上分享即同步
+const SEED = [
+  {id:1, name:'星探邦', url:'', guild:'https://h5.xingtanbang.com/pages/reg?pid=1773325',
+   desc:'实力老平台 · 流量台+视频直播台，带后台app；全网独家系统，实力主推',
+   platforms:[
+    {name:'青丝',tag:'热门',desc:'映客旗下，大流量平台'},
+    {name:'糖聊',tag:'热门',desc:'映客旗下；本地私语流量互通'},
+    {name:'爱相遇',tag:'热门',desc:'映客旗下；可查看新平台介绍'},
+    {name:'美爱',tag:'热门',desc:'扶持期；映客旗下；爱缘互通；可调价'},
+    {name:'花甜',tag:'热门',desc:'映客旗下；流量互通可注册'},
+    {name:'伊对',tag:'双端',desc:'双端大平台'},
+    {name:'悦悦',tag:'双端',desc:'映客旗下；独立实名'},
+    {name:'伊连',tag:'安卓',desc:'提现暂免个税；主动+推送'},
+    {name:'同城悦爱',tag:'热门',desc:'新增折扣礼物活动'},
+    {name:'绵绵',tag:'双端',desc:'新增折扣礼物活动'},
+    {name:'欢爱',tag:'安卓',desc:'主动+推送；专属流量扶持'},
+    {name:'悦遇',tag:'安卓',desc:'推送+搭讪+私信'},
+    {name:'爱缘',tag:'热门',desc:'美爱互通，推荐邀请美爱'},
+    {name:'乡伴',tag:'安卓',desc:'边锋模式'},
+    {name:'遇甜',tag:'双端',desc:'双端陪聊平台'},
+    {name:'伴恋',tag:'双端',desc:'糖聊互通；适合召回糖聊用户'},
+    {name:'鹊遇',tag:'安卓',desc:'专属流量池；无限搭讪+无限推送'},
+    {name:'缘趣',tag:'双端',desc:'东方网旗下平台，可加推流量'},
+    {name:'同城语恋',tag:'双端',desc:'东方网旗下；成对同款'},
+    {name:'蕉香',tag:'安卓',desc:'附近陌爱、一对聊、逗缘互通'},
+    {name:'雀聊',tag:'安卓',desc:'无限搭讪 + 无限推送'},
+    {name:'中年陌悦',tag:'安卓',desc:'主推送模式；蕉香/附近陌爱玩法'},
+    {name:'愚爱',tag:'安卓',desc:'主动+推送；个税暂时减免'},
+    {name:'佳伴',tag:'安卓',desc:'主动+推送+无限主动视频'},
+    {name:'甜梦',tag:'双端',desc:'双端；无手续费；闪恋流量互通'},
+    {name:'同城珍遇',tag:'安卓',desc:'无限搭讪+系统推送+主动视频'},
+    {name:'陌爱探聊',tag:'双端',desc:'双端；陪聊平台；纯推送'},
+    {name:'欢心伴聊',tag:'安卓',desc:'主推送模式；同心同悦新包玩法'},
+    {name:'闪恋',tag:'双端',desc:'苹果在商店搜：真甜'},
+    {name:'秀聊',tag:'双端',desc:'双端老平台'},
+    {name:'星盈通(兴聊)',tag:'双端',desc:'无限私信+坐等视频'},
+    {name:'陌欢夜聊',tag:'安卓',desc:'主动+推送'},
+    {name:'本地甜聊',tag:'双端',desc:'推送+主动；秀聊流量互通'},
+    {name:'同他聊',tag:'安卓',desc:'纯推送+视频匹配'}
+   ]},
+  {id:2, name:'莱米推客', url:'', guild:'https://lj.lemsj.cn/mobile/#/pages/auth/login?mode=register&invite_code=C7E7AD8E',
+   desc:'近期热门公会，抖音很多博主在推，有公会新手教程',
+   platforms:[
+    // 映客旗下（12）
+    {name:'爱缘',tags:['双端','热门'],desc:'映客旗下；支付宝；系统推送 + 主动搭讪'},
+    {name:'织爱',tags:['双端','主推'],desc:'映客旗下；支付宝；系统推送 + 一键搭讪'},
+    {name:'悦悦',tags:['双端'],desc:'映客旗下；微信/支付宝；系统推送 + 主动搭讪'},
+    {name:'美爱',tags:['双端','主推'],desc:'映客旗下；支付宝；系统推送 + 主动搭讪'},
+    {name:'本地私语',tags:['双端'],desc:'映客旗下；支付宝；系统推送 + 无限搭讪'},
+    {name:'花甜',tags:['双端'],desc:'映客旗下；微信/支付宝；一键搭讪 + 系统推送'},
+    {name:'爱相遇',tags:['双端'],desc:'映客旗下；支付宝；系统推送 + 主动搭讪'},
+    {name:'同城悦爱',tags:['双端'],desc:'映客旗下；微信/支付宝；系统推送 + 主动搭讪'},
+    {name:'俏宝宝',tags:['安卓','热门'],desc:'映客旗下；支付宝；系统推送 + 主动搭讪'},
+    {name:'觅悦',tags:['双端'],desc:'映客旗下；微信/支付宝；一键搭讪 + 系统推送'},
+    {name:'糖聊',tags:['双端','主推'],desc:'映客旗下；支付宝；系统推送 + 主动搭讪'},
+    {name:'同城伴聊',tags:['双端'],desc:'映客旗下；支付宝；系统推送 + 主视频速配'},
+    // 伊对互通（8）
+    {name:'丝咪',tags:['安卓','新上'],desc:'伊对互通；支付宝/银行卡；纯系统推送 + 主动视频'},
+    {name:'甜杏',tags:['安卓'],desc:'伊对互通；支付宝/银行卡；纯系统推送 + 主动视频'},
+    {name:'柚遇',tags:['安卓'],desc:'伊对互通；支付宝/银行卡；纯系统推送 + 主动视频'},
+    {name:'丝遇',tags:['安卓','热门'],desc:'伊对互通；纯系统推送 + 主动视频'},
+    {name:'又闲',tags:['安卓'],desc:'伊对互通；支付宝/银行卡；纯系统推送 + 主动视频'},
+    {name:'丝话',tags:['安卓'],desc:'伊对互通；支付宝/银行卡；纯系统推送 + 主动视频'},
+    {name:'牵语',tags:['安卓'],desc:'伊对互通；支付宝/银行卡；纯系统推送 + 主动视频'},
+    {name:'Hi 蜜友',tags:['安卓'],desc:'伊对互通；支付宝/银行卡；纯系统推送 + 主动视频'},
+    // 他趣旗下（2）
+    {name:'觅友',tags:['双端'],desc:'他趣旗下；支付宝；主系统推送'},
+    {name:'闪糖',tags:['安卓','热榜'],desc:'他趣旗下；支付宝；主系统推送'},
+    // 饭友旗下（3）
+    {name:'趣见',tags:['安卓'],desc:'饭友旗下；微信/支付宝；主动搭讪 + 系统推送'},
+    {name:'友趣',tags:['双端'],desc:'饭友旗下；微信/支付宝；主动搭讪 + 系统推送'},
+    {name:'美优',tags:['双端','暂停'],desc:'饭友旗下；微信/支付宝；主动搭讪 + 系统推送；苹果端更新中，优先安卓端'},
+    // 东方网（2）
+    {name:'灵魂邂逅',tags:['双端'],desc:'东方网旗下；支付宝/银行卡；系统推送 + 主动搭讪'},
+    {name:'心跳邂逅',tags:['双端'],desc:'东方网旗下；支付宝/银行卡；系统推送 + 主动搭讪'},
+    // 无明确归属（4）
+    {name:'饭友',tags:['双端','推荐'],desc:'微信/支付宝；主动搭讪 + 系统推送'},
+    {name:'伊对',tags:['双端','热门'],desc:'支付宝/银行卡；纯系统推送 + 主动视频'},
+    {name:'兴聊',tags:['双端','陪聊'],desc:'支付宝/银行卡；系统推送 + 视频速配；倾诉陪聊类'},
+    {name:'他趣',tags:['双端','热门'],desc:'支付宝；主系统推送'}
+   ]},
+  {id:3, name:'天呐文化', url:'', guild:'https://tianna99.com/mobile/#/pages/register/register?guild_id=17&agent_id=1828606',
+   desc:'4年老公会 · 顶级服务 / 全程合规化运营 / 全系列精品平台',
+   platforms:[
+    {name:'同城惜友',tags:['双端','新增'],desc:'专属流量扶持；大流量视频台；苹果下载惜汝'},
+    {name:'悦悦',tags:['双端','主推'],desc:'映客旗下；独立实名'},
+    {name:'爱相遇',tags:['双端','新增'],desc:'映客旗下；真实交友；优质平台'},
+    {name:'桃缘相遇',tags:['安卓','独家'],desc:'视频社交；超级主推；无限搭讪私信；无限推送'},
+    {name:'绵绵',tags:['双端','主推'],desc:'互通同城悦爱；映客旗下大流量平台'},
+    {name:'花甜',tags:['双端','主推'],desc:'映客旗下；大流量平台'},
+    {name:'心悠',tags:['安卓','热门'],desc:'大流量真人社交平台；上市公司映客直系'},
+    {name:'恋他',tags:['双端','主推'],desc:'大流量平台；超级主推'},
+    {name:'伴恋',tags:['双端','主推'],desc:'互通糖聊；用户 40% 分成'},
+    {name:'遇甜',tags:['双端','新增'],desc:'闪恋流量互通；无限搭讪；免手续费'},
+    {name:'中年聊爱',tags:['安卓','主推'],desc:'主搭讪；遇见爱系列'},
+    {name:'同城悦爱',tags:['安卓','主推'],desc:'映客系列；互通绵绵'},
+    {name:'新遇',tags:['双端','独家'],desc:'用户高额补贴；遇见爱系列'},
+    {name:'伊对',tags:['双端','主推'],desc:'伊对全系列均可绑定；真实交友恋爱社区；主流平台'},
+    {name:'美伴',tags:['双端'],desc:'用户分成 45%；饭友模式'},
+    {name:'觅友💥他趣',tags:['双端','主推'],desc:'年轻化真人同城社交聚集地；注册手动填写邀请码'},
+    {name:'闪糖',tags:['安卓','主推'],desc:'年轻化真人同城社交聚集地；注册手动填写邀请码'},
+    {name:'同城真心聊（社交）',tags:['双端','主推'],desc:'映客系列；互通花甜觅悦'},
+    {name:'蜜悦',tags:['安卓','陪聊'],desc:'视频陪聊产品；提现秒到'},
+    {name:'来乖聊',tags:['安卓'],desc:'无限搭讪模式'},
+    {name:'先聊',tags:['双端'],desc:'乡遇系列；视频平台'},
+    {name:'陌熟',tags:[],desc:'伊对马甲包；甜杏也可下载；入职到伊对即可'},
+    {name:'同城聊爱',tags:['安卓','独家'],desc:'优质用户可申请秒到；独立实名'},
+    {name:'遇见爱',tags:['安卓'],desc:'大流量平台'}
+   ]},
+  {id:4, name:'瑞丰传媒', url:'', guild:'https://app.rsfqdbd.cn/mobile/register_zhuce.php?tuijian=2930',
+   desc:'老平台 · 主推东方网 · id审核慢 · 大流量',
+   platforms:[
+    {name:'如愿',tags:['双端','主推'],desc:'东方网旗下大流量平台；主动搭讪 + 系统推送；倾诉陪聊'},
+    {name:'情有独钟',tags:['双端','新增'],desc:'国企东方网独家包；系统推送 + 搭讪；倾诉陪聊'},
+    {name:'织爱',tags:['双端','主推'],desc:'映客旗下，和一对、糖聊互通；推送 + 搭讪；倾诉陪聊'},
+    {name:'附近陌爱探聊',tags:['双端','主推'],desc:'纯推送模式，收益越高推送越多；按收益/回复率/账号完善度决定推送量；倾诉陪聊'},
+    {name:'欢心伴聊',tags:['安卓','主推'],desc:'主推送，搭讪不够可以加；主动搭讪 + 系统推送；倾诉陪聊'},
+    {name:'中年陌约附近聊',tags:['安卓','热门'],desc:'纯推送模式；系统推送模式；倾诉陪聊'},
+    {name:'同他聊',tags:['安卓','主推'],desc:'纯系统推送模式，有流量扶持；系统推送模式；倾诉陪聊'},
+    {name:'美爱',tags:['双端','稳定'],desc:'映客旗下，和爱媛、遇多多互通，可调价格；推送 + 搭讪；多元化社交'},
+    {name:'花甜',tags:['双端','主推'],desc:'映客系列，配置单独流量池、可调可加推；纯推送模式；多元化社交'},
+    {name:'别样爱',tags:['安卓','主推'],desc:'东方网旗下平台；主动搭讪 + 系统推送；倾诉陪聊'},
+    {name:'初见',tags:['双端','热门'],desc:'苹果端为千缘，可加流量推荐；推送 + 搭讪；多元化社交'},
+    {name:'觅悦',tags:['双端','热门'],desc:'主推送，上市公司旗下大流量平台；丘比特推荐，回复越及时推送越多；多元化社交'},
+    {name:'觅爱',tags:['安卓','稳定'],desc:'花火模式，和爱恋互通；主动搭讪 + 系统推送；倾诉陪聊'},
+    {name:'爱相遇',tags:['双端','稳定'],desc:'召回包，爱缘/遇多多/美爱互通；推送 + 搭讪；倾诉陪聊'},
+    {name:'同城真心聊',tags:['双端','稳定'],desc:'和青丝、觅悦、友遇互通；主推送 + 搭讪；倾诉陪聊'},
+    {name:'同城悦爱',tags:['安卓','稳定'],desc:'映客旗下，和绵绵互通；系统推送 + 一键搭讪；倾诉陪聊'},
+    {name:'拾遇',tags:['安卓','热门'],desc:'边锋模式，和她秘、牵言互通；主动搭讪 + 无限推送；多元化社交'},
+    {name:'陌熟',tags:['安卓','稳定'],desc:'大流量平台稳定；纯推送 + 主动打视频；多元化社交'},
+    {name:'伊对',tags:['全部系列'],desc:'甜杏/牵语/Hi蜜友/闲伴/又闲 同系列；纯推送 + 主动打视频；页面未标端；多元化社交'},
+    {name:'闪糖',tags:['安卓','新增'],desc:'下载后手填邀请码，入职通过再实名；纯推送模式；多元化社交'},
+    {name:'他趣',tags:['双端','新增'],desc:'后台通过再实名，不然无法补填邀请码；纯推送模式；多元化社交'},
+    {name:'同心同悦',tags:['安卓','热门'],desc:'可调整评级 + 主动推送；主动私信 + 推送 + 视频速配；多元化社交'},
+    {name:'爱蜜交友',tags:['安卓'],desc:'新增国企大流量平台；推送 + 搭讪；多元化社交'},
+    {name:'美伴',tags:['双端','稳定'],desc:'女用户分成 45%；每日 500 搭讪 + 系统推送；倾诉陪聊'},
+    {name:'爱恋',tags:['安卓','稳定'],desc:'花火模式，和觅爱互通；推送 + 搭讪模式；倾诉陪聊'},
+    {name:'友趣',tags:['双端','稳定'],desc:'和饭友流量互通，回复高；无限推送模式；多元化社交'},
+    {name:'饭友',tags:['双端','稳定'],desc:'超大流量平台，回复高；无限私信 + 推送视频；多元化社交'},
+    {name:'温遇',tags:['双端','新增'],desc:'苹果端叫惜汝，独立实名；主动搭讪 + 推送；多元化社交'},
+    {name:'甜梦',tags:['双端','稳定'],desc:'和闪恋流量互通；主动搭讪 + 无限私信 + 系统推送；多元化社交'},
+    {name:'花初',tags:['安卓','停止'],desc:'可推流、可调最高价格；主动打招呼 + 被动推送；倾诉陪聊'}
+   ]},
+  {id:5, name:'聚火传媒', url:'', guild:'https://disapp.jxxtnn.cn/#/pages/login/index?gid=252&code=teegvn&entry=register',
+   desc:'聚火传媒（又名桦枫科技）· 大流量平台',
+   platforms:[
+    {name:'伊对',tags:['全端'],desc:'十年老平台'},
+    {name:'一起爱',tags:['安卓'],desc:'爱蜜、欢寻互通'},
+    {name:'欢寻',tags:['安卓'],desc:'爱蜜互通'},
+    {name:'他趣',tags:['全端'],desc:'邀请 + 搭讪'},
+    {name:'绵绵',tags:['全端'],desc:'主动打招呼 + 系统推送'},
+    {name:'爱蜜',tags:['安卓'],desc:'数据稳定'},
+    {name:'糖语交友',tags:['安卓'],desc:'超级稳定；主搭讪；视频'},
+    {name:'蜜妍',tags:['安卓'],desc:'主动搭讪 + 私信 + 打视频'},
+    {name:'月色伴聊',tags:['安卓'],desc:'边锋模式；新台'},
+    {name:'幸福觅聊',tags:['安卓'],desc:'真认识视频；陪聊'},
+    {name:'连枝',tags:['全端'],desc:'映客旗下'},
+    {name:'麦聊',tags:['全端'],desc:'回复率高'},
+    {name:'同城觅对',tags:['安卓'],desc:'真人视频陪聊'},
+    {name:'悦遇',tags:['安卓'],desc:'大流量台'},
+    {name:'甜梦',tags:['全端'],desc:'邀请 + 搭讪'},
+    {name:'闪糖',tags:['全端'],desc:'陪聊 + 邀请'},
+    {name:'花初',tags:['安卓'],desc:''},
+    {name:'来乖聊',tags:['安卓'],desc:'无限搭讪 + 无限推送'},
+    {name:'愚爱',tags:['安卓'],desc:'视频聊天'},
+    {name:'恬芽',tags:['全端'],desc:'纯绿色聊天平台'},
+    {name:'爱相遇',tags:['全端'],desc:'主视频'},
+    {name:'探欢',tags:['全端'],desc:'双端；主搭讪；视频'},
+    {name:'青丝',tags:['全端'],desc:'映客旗下；大流量台'},
+    {name:'陌熟',tags:['全端'],desc:'伊对互通；同样玩法'},
+    {name:'逗缘',tags:['全端'],desc:'映客；双端；流量台'}
+   ]},
+  {id:6, name:'满天星文化', url:'', guild:'https://tg.mtxll.top/pages/public/register?promo_code=0868045',
+   desc:'4年老平台 流量台',
+   platforms:[
+    {name:'懂爱',tags:['新增','双端'],desc:'回复超高；独立实名、流量台'},
+    {name:'情投意合',tags:['独家','双端'],desc:'东方网系列；独立实名、独立流量池'},
+    {name:'一心',tags:['新增','安卓'],desc:'映客系列互通；独立实名、非常好推'},
+    {name:'恋他',tags:['推荐','双端'],desc:'甜你同款；互通、暂免提现个税'},
+    {name:'温遇',tags:['推荐','双端'],desc:'同城惜有互通；暂免提现个税'},
+    {name:'拾遇',tags:['主推','安卓'],desc:'边锋模式；独立流量池'},
+    {name:'伴恋',tags:['主推','双端'],desc:'映客“一对”互通、主播40%'},
+    {name:'觅悦',tags:['主推','双端'],desc:'映客旗下；寻她/青丝互通'},
+    {name:'美约',tags:['主推','双端'],desc:'东方网旗下；她聊互通、可加推流量'},
+    {name:'悦悦',tags:['主推','双端'],desc:'映客旗下；同城悦爱互通、独立实名'},
+    {name:'爱相遇',tags:['推荐','双端'],desc:'爱缘互通；注册过或封号的可注册'},
+    {name:'缘趣',tags:['推荐','双端'],desc:'东方网旗下；如愿互通、可加推流量'},
+    {name:'爱可伴',tags:['推荐','安卓'],desc:'守爱互通；注册过或封号可注册'},
+    {name:'欢心伴聊',tags:['推荐','安卓'],desc:'同心同悦模式；互通、转化率高'},
+    {name:'本地私语',tags:['推荐','双端'],desc:'映客旗下；可加推流量'},
+    {name:'悦遇',tags:['推荐','安卓'],desc:'缝爱模式'},
+    {name:'同城悦爱',tags:['推荐','双端'],desc:'映客旗下；绵绵互通、独立实名'},
+    {name:'心聚',tags:['推荐','安卓'],desc:'佳伴互通；注册过或封号的可注册'},
+    {name:'觅她',tags:['推荐','安卓'],desc:'边锋系列；伊伴玩法、互通'},
+    {name:'觅伊',tags:['推荐','双端'],desc:'日新增10w用户；注册过可秒注销'},
+    {name:'闪糖',tags:['推荐','安卓'],desc:'她趣互通；入职ID成功后再去实名'},
+    {name:'觅友',tags:['推荐','双端'],desc:'她趣互通；入职ID成功后再去实名'},
+    {name:'伊趣聊',tags:['推荐','双端'],desc:'织聊玩法；苹果端搜索：夜伴聊'},
+    {name:'赴欢',tags:['推荐','安卓'],desc:'边锋系列；新注册用户免提现手续费'},
+    {name:'牵言',tags:['推荐','安卓'],desc:'边峰模式；乡觅互通'},
+    {name:'先聊',tags:['推荐','双端'],desc:'乡遇旗下'},
+    {name:'花甜',tags:['推荐','双端'],desc:'映客系列；配置单独流量池'},
+    {name:'爱缘',tags:['推荐','双端'],desc:'映客系列；可加推流量'},
+    {name:'花初',tags:['推荐','安卓'],desc:'边锋模式；视频流量台'},
+    {name:'心相依',tags:['推荐','双端'],desc:'他缘互通；永久邀用户32%'},
+    {name:'心聊想伴',tags:['暂停','安卓'],desc:'暂停入职；流量投放不了'},
+    {name:'爱鸦',tags:['暂停','安卓'],desc:'注册后需要报ID给后台客服过实名（暂停入职）'}
+   ]},
+  {id:7, name:'诚信传媒', url:'', guild:'https://h5.anau.cn/pages/login/reg?gid=32017&pid=1828853',
+   desc:'诚信传媒 · 35 个旗下平台，含双端 / 安卓、推送 / 搭讪 / 私信等玩法',
+   platforms:[
+    {name:'心悠可网图',tags:['安卓','搭讪'],desc:'无限搭讪；上市公司旗下；一个月不在线会自动脱离'},
+    {name:'织爱',tags:['双端','推流'],desc:'可以申请加大流量，搭讪和推流玩法'},
+    {name:'同城真心聊',tags:['双端','推荐'],desc:'可调价＋推荐，适合快速处理实名'},
+    {name:'美爱',tags:['双端','推送','搭讪'],desc:'与爱缘遇多多、附近闪恋数据互通，注册过的可注销；超过一个月不登录自动脱离；可调价、推流'},
+    {name:'麦聊',tags:['双端','直播','一对一'],desc:'直播＋一对一玩法，后台审核通过后使用；直播时禁止出现未成年和打电话'},
+    {name:'牵聊',tags:['安卓','搭讪'],desc:'手机号须本人办理，以搭讪玩法为主，无婚恋、无线下交友'},
+    {name:'月色伴聊',tags:['安卓','搭讪','推送'],desc:'搭讪＋推送玩法；超过一个月不登录会自动脱离'},
+    {name:'闪恋',tags:['双端','私信'],desc:'可以无限私信，24小时内可补绑'},
+    {name:'觅她',tags:['安卓','边锋','推送','搭讪'],desc:'边锋模式＋推送＋搭讪，与伊伴、牵言、乡觅数据互通，可隐藏位置；超过一个月不登录自动脱离'},
+    {name:'伊对',tags:['双端','新人','推荐'],desc:'适合新人，纯推流玩法，与陌熟、甜杏、瞬伴数据互通；老用户可换号重新注册'},
+    {name:'他趣',tags:['双端','推送'],desc:'纯推送玩法，与觅友数据互通；鸿蒙系统注意兼容，不要点青少年模式'},
+    {name:'闪糖',tags:['安卓','推送','新人'],desc:'纯推送，适合新人，可在应用商店搜索下载；不要点青少年模式'},
+    {name:'新饭友',tags:['双端','私信','视频'],desc:'私信＋推送视频玩法；资料漏绑可提交个人信息给上级或客服绑定'},
+    {name:'同城惜友',tags:['双端','推送','搭讪'],desc:'推送＋搭讪，几天不玩会限制搭讪，可找上级增加流量；苹果应用商店搜索「惜汝」'},
+    {name:'可亲',tags:['双端','推送','搭讪'],desc:'推送＋搭讪，可提供ID加流量、调价；换头像需重新认证'},
+    {name:'拾遇',tags:['安卓','推送','搭讪'],desc:'与伊伴、觅她、牵言、乡觅数据互通，可隐藏位置；超过一个月不登录自动脱离'},
+    {name:'幸福觅聊',tags:['安卓','推送','搭讪'],desc:'推送＋搭讪，可调价、可加流量，头像可AI'},
+    {name:'先聊交友',tags:['双端','私信'],desc:'推送＋主动私信，可推流和调价；业绩暂时不好导出'},
+    {name:'兴聊',tags:['双端','私信','视频'],desc:'推送＋无限私信，需完善视频认证否则没流量；适合优质女孩'},
+    {name:'秀聊',tags:['双端','私信'],desc:'可以无限私信，可加流量，24小时内可补绑'},
+    {name:'美伴',tags:['双端','私信','视频'],desc:'私信＋推送视频玩法，优质女孩可加大流量；资料漏绑可提交给上级绑定'},
+    {name:'本地找爱',tags:['双端','搭讪','推送'],desc:'推送＋无限搭讪，需本人认证手机号才能签约'},
+    {name:'灵魂邂逅',tags:['双端','推送','搭讪'],desc:'推送＋搭讪，与心心聊、他聊系列数据互通'},
+    {name:'知欢',tags:['双端','搭讪'],desc:'主动搭讪玩法，几天不玩会限制搭讪，没流量可找上级增加'},
+    {name:'伊友',tags:['双端','搭讪','推送'],desc:'主动搭讪＋推送，甜你系列，可在苹果商店搜索下载'},
+    {name:'友趣',tags:['双端','私信'],desc:'无限私信玩法，与饭友数据互通'},
+    {name:'悦同频恬芽',tags:['安卓','搭讪','推送'],desc:'国企投资，玩法多样，可调价，搭讪＋推流'},
+    {name:'悦下遇见',tags:['安卓','搭讪','视频'],desc:'主搭讪＋主动拨打视频玩法'},
+    {name:'愚爱',tags:['双端'],desc:''},
+    {name:'暖暖我心',tags:['安卓','私信','推送','暂停'],desc:'私信＋推送，与友恋数据互通（暂停）'},
+    {name:'同城悦爱',tags:['安卓','推送','搭讪'],desc:'推送＋搭讪玩法，可快速处理实名'},
+    {name:'本地私语',tags:['双端','推送','搭讪'],desc:'推送＋搭讪玩法'},
+    {name:'一对聊',tags:['双端','推送','暂停'],desc:'纯推送玩法，旗下部分平台暂时不可用（暂停）'},
+    {name:'觅悦',tags:['双端','暂停'],desc:'名额已满，推荐同城真心聊，数据互通'},
+    {name:'新台择遇',tags:['双端'],desc:'迅雷公司出品，即将上流量'}
+   ]},
+  {id:8, name:'招财猫文化', url:'', guild:'https://h5.anau.cn/pages/login/reg?gid=52133&pid=1825430',
+   desc:'招财猫文化 · 34 个旗下平台，含双端 / 安卓、推送 / 搭讪 / 私信等玩法',
+   platforms:[
+    {name:'守缘心悦',tags:['安卓','推送','搭讪'],desc:'推送＋搭讪，搭讪次数受限时可私信，与悦遇互通'},
+    {name:'悦遇',tags:['安卓','推送','搭讪'],desc:'逢爱模式，推送＋搭讪，搭讪次数受限时可私信'},
+    {name:'爱相遇',tags:['双端','推送','搭讪'],desc:'爱缘系列新包，与爱缘/遇多多/美爱等互通，玩法一致，适合召回老用户'},
+    {name:'同城真心聊',tags:['双端','推送','搭讪'],desc:'与觅悦、青丝、花甜互通，主动搭讪＋系统推送为主'},
+    {name:'同城悦爱',tags:['安卓','推送','调价'],desc:'绵绵新包，调价规则和玩法与绵绵一致，和绵绵互通'},
+    {name:'美爱',tags:['双端','调价'],desc:'映客旗下，与爱缘互通，可调价'},
+    {name:'糖聊',tags:['双端','推送','搭讪'],desc:'映客系列，与本地私语、伴恋、一对、织爱互通，系统搭讪＋一键搭讪'},
+    {name:'灵魂邂逅',tags:['双端','推送'],desc:'与她聊、美约、如愿、缘趣互通，可加推'},
+    {name:'悦悦',tags:['安卓','推送','搭讪'],desc:'与绵绵、同城悦爱互通，玩法一致'},
+    {name:'绵绵',tags:['双端','推送','搭讪','调价'],desc:'注册完成即可调价，主推送＋搭讪'},
+    {name:'花甜',tags:['双端','推送','搭讪'],desc:'系统推送为主＋搭讪，与青丝、觅悦互通，同时只能玩一个账号'},
+    {name:'爱缘',tags:['双端','推送','搭讪'],desc:'映客系列，主动搭讪＋系统推送，与美爱互通'},
+    {name:'觅悦',tags:['双端','推送','搭讪'],desc:'与青丝、花甜互通，系统推送为主＋主动搭讪'},
+    {name:'附近陌爱探聊',tags:['双端','推送'],desc:'纯推送模式'},
+    {name:'伊对',tags:['双端','推送'],desc:'超大流量，行业标杆平台'},
+    {name:'拾遇',tags:['安卓','推送','搭讪','边锋'],desc:'边锋模式，主动搭讪＋无限推送，与牵言互通'},
+    {name:'伊趣聊',tags:['安卓','推送','搭讪'],desc:'织聊系列新包，主推送＋搭讪，以无限补刀为主，每个推送需回复2到3句话'},
+    {name:'月色伴聊',tags:['安卓','推送','搭讪','边锋'],desc:'边锋系列，系统推送＋主动搭讪'},
+    {name:'欢心伴聊',tags:['安卓','推送','搭讪'],desc:'主推送，搭讪受限时可私信'},
+    {name:'思恋',tags:['安卓','推送'],desc:'映客系，与期遇、秀宝宝、俏宝宝互通，需预备手机号补绑'},
+    {name:'雀聊',tags:['安卓','推送','搭讪','视频'],desc:'无限搭讪＋无限推送，可直接主动视频，陪聊平台'},
+    {name:'牵牵',tags:['安卓','推送'],desc:'纯推送模式'},
+    {name:'本地甜聊',tags:['双端','私信'],desc:'无限私信模式，与秀聊互通'},
+    {name:'甜梦',tags:['双端','私信'],desc:'无限私信模式，与闪恋互通'},
+    {name:'俏宝宝',tags:['安卓','推送'],desc:'映客系，与期遇、秀宝宝、思恋互通，需预备手机号补绑'},
+    {name:'天天聊',tags:['双端','推送'],desc:'与如约互通'},
+    {name:'面爱/同他聊',tags:['安卓','推送'],desc:'纯推送模式'},
+    {name:'期遇',tags:['双端','推送'],desc:'映客系，与思恋、秀宝宝、俏宝宝互通，需预备手机号补绑'},
+    {name:'闪恋',tags:['双端','私信'],desc:'无限私信模式，与甜梦互通'},
+    {name:'星盈通-兴聊',tags:['双端','私信','视频'],desc:'原兴聊迁移至星盈通，老用户原号码登录即可；颜值台，需上传视频认证；无限私信＋坐等视频＋主动拨打视频'},
+    {name:'秀宝宝',tags:['安卓','暂停'],desc:'暂停推广，与思恋、俏宝宝、期遇互通'},
+    {name:'本地私语',tags:['双端','暂停'],desc:'暂停推广，与糖聊互通'},
+    {name:'觅伊',tags:['双端','暂停'],desc:'暂停推广'},
+    {name:'伊连',tags:['安卓','暂停'],desc:'暂停推广'}
+   ]},
+  {id:9, name:'简单文化', url:'', guild:'https://jiandanwenhua.cn/login?invite=3E2C64EC&system=cmp73oxqc0000r6tjimk35w8j',
+   desc:'简单文化 · 28 个旗下平台，含双端 / 安卓、推送 / 搭讪 / 私信 / 视频台等玩法',
+   platforms:[
+    {name:'同城真心聊',tags:['双端','推送','搭讪'],desc:'映客旗下大流量台，与花甜互通；真人认证＋资料完善后使用，首页心动与私信有免费次数'},
+    {name:'觅话',tags:['安卓','推送','搭讪'],desc:'以搭讪为主，可对已读未回用户多次补刀'},
+    {name:'伊对',tags:['双端','推送','视频'],desc:'纯推送＋主动视频，伊对全系列通用；行业标杆平台'},
+    {name:'悦悦',tags:['双端','推送','搭讪'],desc:'映客旗下，独立实名；主动打招呼＋系统推送'},
+    {name:'饭友',tags:['双端','私信','推送'],desc:'无限私信＋系统推送；需完成达人认证，资料漏绑可联系客服补绑'},
+    {name:'同城恋友/清伴',tags:['双端','视频台'],desc:'流量视频台，视频多，可拉时长＋补刀，支持调价'},
+    {name:'友趣',tags:['双端','私信'],desc:'无限私信，与饭友流量互通、实名不互通；新人可上，资料漏绑可补绑'},
+    {name:'麦聊',tags:['双端','视频台','直播'],desc:'视频台，按每日前10通电话平均时长决定流量'},
+    {name:'觅伊',tags:['双端','搭讪'],desc:'以主动搭讪为主，可多次主动'},
+    {name:'觅友他趣',tags:['双端','推送'],desc:'与觅友、他趣同系，按平台要求完成注册绑定'},
+    {name:'闪糖',tags:['安卓','推送'],desc:'推送玩法，按平台要求完成注册绑定'},
+    {name:'悦遇',tags:['安卓','推送','搭讪','视频'],desc:'主推送＋搭讪，可直接拨打视频；映客系列独立实名包，暂不支持苹果'},
+    {name:'爱相遇',tags:['双端','推送','搭讪'],desc:'爱缘系列新包，与遇多多、美爱等互通，回复率高，适合新人'},
+    {name:'连枝',tags:['安卓','视频台','调价'],desc:'映客旗下主视频流量台，与本地私语互通；前七天可主动调价、可推流，有视频速配'},
+    {name:'不夜星球',tags:['双端','视频','直播'],desc:'语音直播＋视频直播平台，需加入公会'},
+    {name:'中年聊爱',tags:['安卓','推送','搭讪'],desc:'遇见爱系列，主推送＋搭讪，不限制主动视频与高频视频匹配'},
+    {name:'温遇',tags:['双端','搭讪'],desc:'同城惜友新包；注册后需真人＋实名认证，上传招呼语与相册图片后可使用'},
+    {name:'乐聊',tags:['双端','推送','搭讪'],desc:'爱缘、遇多多主包，适合新人；可根据情况调价'},
+    {name:'小酒窝语音',tags:['双端','语音','直播'],desc:'纯语音个播直播平台，完成实名后可加入公会'},
+    {name:'BYME',tags:['双端','海外'],desc:'海外台，需联系客服发主播ID拉进公会后再提交入职；登录需纠错码'},
+    {name:'恋小宝兔呼恋小喵',tags:['双端','视频台'],desc:'高颜视频台，需化妆认证；注销需一定时间'},
+    {name:'同城悦爱',tags:['双端','推送','搭讪'],desc:'映客旗下，主动搭讪＋推送'},
+    {name:'甜梦',tags:['双端','私信'],desc:'无限私信；资料完善度高才有推送，流量高峰在夜间'},
+    {name:'一对聊',tags:['双端','推送','视频'],desc:'主推送，与逗缘、陌爱等平台实名互通；用户上线时系统自动打招呼提醒'},
+    {name:'月色伴聊',tags:['安卓','推送','搭讪','边锋'],desc:'边锋模式，系统推送＋主动搭讪，可推流、可调价'},
+    {name:'暖心伴',tags:['双端','视频台'],desc:'视频流量台，视频多，可拉时长＋补刀，支持调价'},
+    {name:'美伴',tags:['安卓','私信','视频'],desc:'无限私信＋主动拨打视频；女用户通过视频封面审核后可开启'},
+    {name:'同城伴聊',tags:['安卓','视频台','暂停'],desc:'暂停推广，即将下架；坐等视频台'}
+   ]}
+
+];
+
+// 推荐指数（中性表达，非排名）：按公会 id 标记星级；未列出的默认 3 星
+// 5 星 + 优选徽章：主推；4 星：次推；3 星：常规
+const RECO = {
+  2:{star:5, best:true},   // 莱米推客
+  1:{star:5, best:true},   // 星探邦
+  3:{star:5, best:true},   // 天呐文化
+  4:{star:5, best:true},   // 瑞丰传媒
+  5:{star:4},              // 聚火传媒
+  6:{star:4},              // 满天星文化
+  7:{star:3},              // 诚信传媒
+  8:{star:3},              // 招财猫文化
+  9:{star:3}               // 简单文化
+};
+function recoOf(g){ return RECO[g.id] || {star:3}; }
+function starsHtml(n){
+  n = Math.max(0, Math.min(5, n|0));
+  return '<span class="stars">' + '★'.repeat(n) + '<span class="stars-off">' + '★'.repeat(5-n) + '</span></span>';
+}
+// 按推荐顺序排列
+const SEED_ORDER = [1,2,3,4,5,6,7,8,9];
+SEED.sort((a,b)=>SEED_ORDER.indexOf(a.id)-SEED_ORDER.indexOf(b.id));
+
+/* ===== 云服务：公开只读，从云端数据库读取公会/平台数据 ===== */
+// publicConfig 由 WorkBuddy 平台分配，仅含公开可读配置，可随前端发布。
+const CLOUD_CONFIG = {
+  endpoint: 'https://yuliaolxs.app.workbuddy.host',
+  oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+  publishableKey: 'wbpk_pkITi4Z8LBH4x1erVSpPb9_d50Sd5k5r6v6shVk0KMv1jqenOq1b4rV'
+};
+let cloud = null;
+try {
+  if (window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud) {
+    cloud = window.WorkBuddyCloud.createWorkBuddyCloud({
+      endpoint: CLOUD_CONFIG.endpoint,
+      oauthRelayBaseUrl: CLOUD_CONFIG.oauthRelayBaseUrl,
+      publishableKey: CLOUD_CONFIG.publishableKey
+    });
+  }
+} catch (e) { cloud = null; }
+let DATA_SOURCE = ''; // '云端数据' / '内置备份'
+
+// 公开页优先用云端数据；云端不可用时回退到内置 SEED（离线也能完整浏览）。
+let guilds = SEED.slice();
+
+const content = document.getElementById('content');
+const emptyEl = document.getElementById('empty');
+const stats = document.getElementById('stats');
+const search = document.getElementById('search');
+
+function esc(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function totalPlatforms(){ return guilds.reduce((n,g)=>n+((g.platforms||[]).length),0); }
+function pName(p){ return typeof p==='string'?p:p.name; }
+function pTagsArr(p){ if(typeof p==='string') return []; if(Array.isArray(p.tags)) return p.tags; return p.tag?[p.tag]:[]; }
+function pDesc(p){ return typeof p==='string'?'':(p.desc||''); }
+
+/* ===== 筛选 & 跨公会重复平台 ===== */
+// openDirs：浏览模式下被用户展开的公会；closedResults：搜索/筛选结果里被手动收起的公会
+const UI = { port:'', tag:'', dup:false, openDirs:new Set(), closedResults:new Set() };
+
+const PORT_FILTERS = [
+  {label:'仅双端', tags:['双端']},
+  {label:'仅安卓', tags:['安卓']},
+  {label:'全端',   tags:['全端']}
+];
+const TAG_FILTERS = [
+  {label:'热门',     tags:['热门','热榜']},
+  {label:'主推',     tags:['主推','推荐']},
+  {label:'新增',     tags:['新增','新上']},
+  {label:'独家',     tags:['独家']},
+  {label:'视频台',   tags:['视频台','视频','视频直播']}
+];
+
+function hasFilterState(){ return !!(UI.port || UI.tag); }
+
+// 归一化平台名：去括号内容、去 emoji/符号，让「同城真心聊（社交）」与「同城真心聊」视为同一平台
+function normName(s){
+  return String(s||'')
+    .replace(/[（(][^）)]*[）)]/g,'')
+    .replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g,'')
+    .toLowerCase();
+}
+function buildDupMap(){
+  const map = new Map();
+  guilds.forEach(g => (g.platforms||[]).forEach(p => {
+    const k = normName(pName(p));
+    if(!k) return;
+    if(!map.has(k)) map.set(k, {name:pName(p), list:[]});
+    const e = map.get(k);
+    if(!e.list.some(x => x.guild.id === g.id)) e.list.push({guild:g, p});
+  }));
+  return new Map([...map.entries()].filter(([,v]) => v.list.length >= 2));
+}
+let dupMap = new Map();
+function isDup(p){ return dupMap.has(normName(pName(p))); }
+function markDup(p){ return UI.dup && isDup(p); }
+function dupBadge(p){ return markDup(p) ? '<i class="dup-badge">多公会收录</i>' : ''; }
+function dupGuildNames(p){
+  const e = dupMap.get(normName(pName(p)));
+  return e ? e.list.map(x => x.guild.name) : [];
+}
+
+function matchFilters(p){
+  const tags = pTagsArr(p);
+  const desc = (pDesc(p)||'').toLowerCase();
+  const hay  = (pName(p)+' '+tags.join(' ')+' '+pDesc(p)).toLowerCase();
+  if(UI.port){
+    const f = PORT_FILTERS.find(x => x.label === UI.port);
+    if(f && !f.tags.some(t => tags.includes(t))) return false;
+  }
+  if(UI.tag){
+    const f = TAG_FILTERS.find(x => x.label === UI.tag);
+    if(f){
+      const byTag  = f.tags.some(t => tags.includes(t));
+      const byDesc = (f.desc||[]).some(k => desc.includes(k.toLowerCase()));
+      if(!byTag && !byDesc) return false;
+    }
+  }
+  return true;
+}
+
+function renderDupSection(){
+  const box = document.getElementById('dupSection');
+  box.innerHTML = '';
+  if(!UI.dup) return;
+  const items = [...dupMap.values()].sort((a,b) => b.list.length - a.list.length || a.name.localeCompare(b.name,'zh'));
+  const sec = document.createElement('div'); sec.className = 'dupsec';
+  sec.innerHTML = `<h3>🔁 跨公会重复平台 · ${items.length} 个</h3>`
+    + `<div class="hint">点开平台名，并排查看它在各公会旗下的标签与政策描述（分成 / 扶持 / 推送规则），便于对比择优。此处列出全部重复平台，不受搜索与筛选影响。</div>`;
+  items.forEach(it => {
+    const d = document.createElement('details'); d.className = 'dupitem';
+    const sm = document.createElement('summary');
+    sm.innerHTML = `<span>${esc(it.name)}</span><span class="dupcnt">${it.list.length} 个公会收录</span>`;
+    d.appendChild(sm);
+    const rows = document.createElement('div'); rows.className = 'duprows';
+    it.list.forEach(x => {
+      const row = document.createElement('div'); row.className = 'duprow';
+      const tagsHtml = pTagsArr(x.p).map(t => `<i class="tg tg-${esc(t)}">${esc(t)}</i>`).join('');
+      row.innerHTML = `<span class="gn">${esc(x.guild.name)}</span>`
+        + `<span class="gd">${tagsHtml}${esc(pDesc(x.p) || '（无描述）')}</span>`
+        + `<a class="reg2" href="${esc(x.guild.guild)}" target="_blank" rel="noopener">去注册 ↗</a>`;
+      rows.appendChild(row);
+    });
+    d.appendChild(rows); sec.appendChild(d);
+  });
+  box.appendChild(sec);
+}
+
+function chipCount(key, label){
+  const bak = {port:UI.port, tag:UI.tag};
+  UI.port = UI.tag = '';
+  UI[key] = label;
+  const n = guilds.reduce((s,g) => s + (g.platforms||[]).filter(matchFilters).length, 0);
+  UI.port = bak.port; UI.tag = bak.tag;
+  return n;
+}
+function chipRow(elId, list, key){
+  const box = document.getElementById(elId);
+  box.innerHTML = '';
+  list.forEach(item => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fchip' + (UI[key] === item.label ? ' on' : '');
+    b.textContent = item.label + ' · ' + chipCount(key, item.label);
+    b.addEventListener('click', () => {
+      UI[key] = (UI[key] === item.label) ? '' : item.label;
+      buildFilterChips(); render(search.value);
+    });
+    box.appendChild(b);
+  });
+}
+function buildFilterChips(){
+  chipRow('fPort',   PORT_FILTERS,   'port');
+  chipRow('fTag',    TAG_FILTERS,    'tag');
+}
+function syncDupToggle(){
+  const b = document.getElementById('dupToggle');
+  b.classList.toggle('on', UI.dup);
+  b.textContent = UI.dup ? '✅ 标记重复平台（已开启）' : '🔁 标记重复平台';
+}
+
+function render(filter=''){
+  const kw = filter.trim().toLowerCase();
+  dupMap = buildDupMap();
+  renderQuick();
+  renderDupSection();
+  content.innerHTML = '';
+  if(guilds.length === 0){ emptyEl.style.display='block'; stats.textContent='还没有公会，点右上角添加'; return; }
+  emptyEl.style.display='none';
+
+  const filtering = hasFilterState();
+  const useResultView = !!(kw || filtering);   // 有搜索词或任一筛选 → 结果卡（带描述，方便对比）
+
+  const matchedPlatforms = [];
+  guilds.forEach(g => (g.platforms||[]).forEach(p => {
+    const hay = (pName(p)+' '+pTagsArr(p).join(' ')+' '+(pDesc(p)||'')).toLowerCase();
+    if(kw && !hay.includes(kw)) return;
+    if(!matchFilters(p)) return;
+    matchedPlatforms.push({p, guild:g});
+  }));
+
+  // 有筛选时：公会卡片只保留「旗下有命中平台」的公会；有搜索词时按公会名/描述匹配；无则全部
+  let matchedGuilds;
+  if(filtering){
+    const ids = new Set(matchedPlatforms.map(m => m.guild.id));
+    matchedGuilds = guilds.filter(g => ids.has(g.id));
+  } else {
+    matchedGuilds = kw ? guilds.filter(g => (g.name+' '+(g.desc||'')).toLowerCase().includes(kw)) : guilds;
+  }
+
+  if(matchedGuilds.length){
+    content.appendChild(sectionTitle('我的公会', matchedGuilds.length + ' 个'));
+    const grid = document.createElement('div'); grid.className='grid';
+    matchedGuilds.forEach(g => {
+      const ps = (g.platforms||[]).filter(p => {
+        if(!matchFilters(p)) return false;
+        if(!kw) return true;
+        return (pName(p)+' '+pTagsArr(p).join(' ')+' '+(pDesc(p)||'')).toLowerCase().includes(kw);
+      });
+      grid.appendChild(guildCard(g, ps));
+    });
+    content.appendChild(grid);
+  }
+
+  if(matchedPlatforms.length){
+    content.appendChild(sectionTitle(useResultView ? '平台结果' : '全部平台（点公会名展开）', matchedPlatforms.length + ' 个'));
+    if(useResultView){
+      // 有搜索词/筛选时默认展开（用户就是来找结果的），但同样可折叠收起
+      const results = document.createElement('div'); results.className='results';
+      const groups = filtering ? matchedGuilds : guilds;
+      groups.forEach(g => {
+        const list = matchedPlatforms.filter(m => m.guild.id === g.id);
+        if(!list.length) return;
+        const box = document.createElement('details'); box.className='rgroup';
+        box.open = !UI.closedResults.has(g.id);
+        box.addEventListener('toggle', () => {
+          if(box.open) UI.closedResults.delete(g.id); else UI.closedResults.add(g.id);
+        });
+        const sum = document.createElement('summary');
+        sum.innerHTML = `<span>${esc(g.name)}</span><span class="cnt">${list.length} 个结果</span>`;
+        box.appendChild(sum);
+        const items = document.createElement('div'); items.className='ritems';
+        list.forEach(m => items.appendChild(platformResult(m)));
+        box.appendChild(items);
+        results.appendChild(box);
+      });
+      content.appendChild(results);
+    } else {
+      const dir = document.createElement('div');
+      matchedGuilds.forEach(g => {
+        const ps = g.platforms||[]; if(!ps.length) return;
+        const grp = document.createElement('details'); grp.className='dirgroup';
+        grp.open = UI.openDirs.has(g.id);          // 默认收起，只记住用户手动展开过的
+        grp.addEventListener('toggle', () => {
+          if(grp.open) UI.openDirs.add(g.id); else UI.openDirs.delete(g.id);
+        });
+        const sum = document.createElement('summary');
+        sum.innerHTML = `<span>${esc(g.name)}</span><span class="cnt">${ps.length} 个平台</span>`;
+        grp.appendChild(sum);
+        const tags = document.createElement('div'); tags.className='dirtags';
+        ps.forEach(p => {
+          const a = document.createElement('a');
+          a.className = 'dirtag' + (markDup(p) ? ' is-dup' : '');
+          // DOM 属性赋值不能做 HTML 实体转义，否则 & 会变成 &amp; 导致邀请参数失效
+          a.href = g.guild; a.target='_blank'; a.rel='noopener';
+          // 展开区保留原来的双端 / 安卓等标签，只显示平台名
+          const ts = pTagsArr(p);
+          a.innerHTML = ts.map(t=>`<i class="tg tg-${esc(t)}">${esc(t)}</i>`).join('')
+            + esc(pName(p)) + dupBadge(p);
+          tags.appendChild(a);
+        });
+        grp.appendChild(tags); dir.appendChild(grp);
+      });
+      content.appendChild(dir);
+    }
+  }
+
+  if(!matchedGuilds.length && !matchedPlatforms.length){
+    content.appendChild(emptyMsg(filtering
+      ? '当前筛选条件下没有平台，试试「清除筛选」'
+      : '未找到「' + filter.trim() + '」相关的公会或平台'));
+  }
+
+  const fDesc = [UI.port, UI.tag].filter(Boolean).join(' / ');
+  stats.textContent = `共 ${guilds.length} 个公会、${totalPlatforms()} 个平台`
+    + (kw || filtering ? `，命中 ${matchedPlatforms.length} 平台` : '')
+    + (fDesc ? `（筛选：${fDesc}）` : '')
+    + `　·　跨公会重复平台 ${dupMap.size} 个`
+    + (DATA_SOURCE ? `　·　${DATA_SOURCE}` : '');
+}
+
+function sectionTitle(text, count){
+  const d = document.createElement('div'); d.className='section-title';
+  d.innerHTML = `<span>${esc(text)}</span><span class="cnt">${count}</span>`;
+  return d;
+}
+function emptyMsg(text){
+  const d = document.createElement('div'); d.className='emptymsg'; d.textContent = text; return d;
+}
+
+function guildCard(g, ps){
+  const card = document.createElement('div'); card.className='card';
+  card.dataset.gid = g.id;
+  const initial = (g.name||'?').trim().charAt(0);
+  const list = ps || g.platforms || [];
+  const cnt = list.length;
+  let actions = '';
+  if(g.guild && g.guild.trim()) actions += `<a class="guild" href="${esc(g.guild)}" target="_blank" rel="noopener">进入 / 我的工会</a>`;
+  if(g.url && g.url.trim() && g.url !== g.guild) actions += `<a class="go" href="${esc(g.url)}" target="_blank" rel="noopener">进入官网</a>`;
+  if(!actions.trim()) actions = `<span class="hint" style="flex:1">未填写链接</span>`;
+  // 公开页只读：永不渲染删除 / 编辑入口，任何访客都不能改数据
+  // 卡片只展示公会介绍文字，不放平台标签（平台名在下方展开区查看）
+  const gdesc = g.desc ? `<div class="gdesc">${esc(g.desc)}</div>` : '';
+  card.innerHTML = `
+    <div class="top">
+      <div class="logo">${esc(initial)}</div>
+      <div><h3>${esc(g.name)}</h3><div class="url">${(g.platforms||[]).length ? (hasFilterState() ? `命中 ${cnt} / 共 ${(g.platforms||[]).length} 个平台` : (g.platforms||[]).length+' 个旗下平台') : ''}</div></div>
+    </div>
+    ${gdesc}
+    <div class="actions">${actions}</div>`;
+  return card;
+}
+
+function platformResult(m){
+  const p = m.p, g = m.guild;
+  const row = document.createElement('div');
+  row.className = 'pitem' + (markDup(p) ? ' is-dup' : '');
+  const top = document.createElement('div'); top.className='pitem-top';
+  const ts = pTagsArr(p);
+  top.innerHTML = `<span class="pname">${esc(pName(p))}</span>`
+    + ts.map(t=>`<span class="tg tg-${esc(t)}">${esc(t)}</span>`).join('')
+    + dupBadge(p)
+    + `<span class="badge">所属公会：${esc(g.name)}</span>`
+    + `<span class="spacer"></span>`
+    + `<a class="reg" href="${esc(g.guild)}" target="_blank" rel="noopener">去注册</a>`;
+  row.appendChild(top);
+  const d = pDesc(p);
+  if(d){ const dv = document.createElement('div'); dv.className='pdesc'; dv.textContent = d; row.appendChild(dv); }
+  if(markDup(p)){
+    const others = dupGuildNames(p).filter(n => n !== g.name);
+    if(others.length){
+      const dv = document.createElement('div'); dv.className='pdesc';
+      dv.innerHTML = `<span style="color:#8a5a00;font-weight:700">同时收录于：${esc(others.join('、'))}</span>　·　上方对比区可并排查看政策差异`;
+      row.appendChild(dv);
+    }
+  }
+  return row;
+}
+
+function renderQuick(){
+  const q = document.getElementById('quick');
+  q.innerHTML = '';
+  guilds.forEach(g => {
+    const r = recoOf(g);
+    const a = document.createElement('a');
+    // 直接用原始链接赋值：快捷栏点击必须完整携带 pid / invite_code / agent_id 等参数
+    a.className = 'qchip' + (r.best ? ' best' : '');
+    a.href=g.guild; a.target='_blank'; a.rel='noopener';
+    a.innerHTML = `<div class="qc-top"><span class="dot">${esc((g.name||'?').trim().charAt(0))}</span><span class="qc-name">${esc(g.name)}</span></div>`
+      + `<div class="qc-meta">${starsHtml(r.star)}${r.best ? '<span class="qc-best">优选</span>' : ''}</div>`;
+    q.appendChild(a);
+  });
+  if(!q.children.length) q.innerHTML = '<span class="hint">暂无公会</span>';
+}
+
+// 搜索：输入即过滤（只显示匹配的公会和平台），清空即恢复全部
+search.addEventListener('input', e => render(e.target.value));
+
+// 标记重复平台开关 / 清除筛选
+document.getElementById('dupToggle').addEventListener('click', () => {
+  UI.dup = !UI.dup;
+  syncDupToggle();
+  render(search.value);
+  toast(UI.dup ? `已标记 ${dupMap.size} 个跨公会重复平台` : '已关闭重复标记');
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  UI.port = ''; UI.tag = '';
+  buildFilterChips(); render(search.value); toast('已清除筛选');
+});
+
+// 折叠参考区（适合新手 / 视频台）：点平台名 → 填入搜索框并立即显示它在哪些公会旗下、有什么卖点
+document.querySelector('.filtersec').addEventListener('click', e => {
+  const t = e.target;
+  if(!t || !t.getAttribute) return;
+  const kw = t.getAttribute('data-nb');
+  if(!kw) return;
+  search.value = kw;
+  render(kw);
+  const c = document.getElementById('content');
+  if(c.scrollIntoView) c.scrollIntoView({behavior:'smooth', block:'start'});
+  toast('已搜索：' + kw);
+});
+buildFilterChips();
+syncDupToggle();
+
+// 公开页只读：不绑定任何编辑 / 删除 / 保存事件，点卡片和标签无任何修改行为
+document.getElementById('editBtn').addEventListener('click', () => loadCloud());
+document.getElementById('seedBtn').addEventListener('click', () => loadCloud());
+
+/* ===== 调公会等级弹窗 ===== */
+const contactModal = document.getElementById('contactModal');
+const contactCloseBtn = document.getElementById('contactClose');
+// 手机端优先用 mqq 协议唤起 QQ，桌面端用 tencent 协议
+if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)){
+  document.getElementById('qqLink').href = 'mqq://im/chat?chat_type=wpa&uin=3399626749&version=1&src_type=web';
+}
+function openContact(){
+  contactModal.classList.add('open');
+  contactModal.setAttribute('aria-hidden','false');
+  document.body.style.overflow = 'hidden';
+  contactCloseBtn.focus();
+}
+function closeContact(){
+  contactModal.classList.remove('open');
+  contactModal.setAttribute('aria-hidden','true');
+  document.body.style.overflow = '';
+}
+document.getElementById('contactBtn').addEventListener('click', openContact);
+contactCloseBtn.addEventListener('click', closeContact);
+contactModal.addEventListener('click', e => { if(e.target === contactModal) closeContact(); });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && contactModal.classList.contains('open')) closeContact();
+});
+contactModal.querySelectorAll('[data-copy]').forEach(b => {
+  b.addEventListener('click', () => copyText(b.getAttribute('data-copy')));
+});
+async function copyText(text){
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+    }else{
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if(!ok) throw new Error('copy failed');
+    }
+    toast('已复制：' + text);
+  }catch(err){
+    window.prompt('请手动复制：', text);
+  }
+}
+
+// toast
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+/* ===== 从云端数据库加载数据（公开只读），失败自动回退内置备份 ===== */
+async function loadCloud(showToast){
+  if(!cloud){
+    guilds = SEED.slice();
+    DATA_SOURCE = '内置备份';
+    buildFilterChips();
+    render(search.value);
+    if(showToast) toast('云端组件未加载，已显示内置备份');
+    return;
+  }
+  try{
+    // 两张表均为公开只读；.limit(1000) 保证 273 条平台全部取回。
+    const gRes = await cloud.database.from('nav_guilds')
+      .select('id,name,description,url,stars,sort_order')
+      .order('sort_order',{ascending:true}).limit(1000);
+    if(gRes.error) throw gRes.error;
+    const pRes = await cloud.database.from('nav_platforms')
+      .select('guild_id,name,tags,description,sort_order')
+      .order('guild_id',{ascending:true}).order('sort_order',{ascending:true}).limit(1000);
+    if(pRes.error) throw pRes.error;
+    const gRows = gRes.data || [];
+    const pRows = pRes.data || [];
+    if(!gRows.length) throw new Error('云端暂无数据');
+
+    // 按公会聚合平台，tags 为 JSON 字符串需解析回数组
+    const byGuild = {};
+    pRows.forEach(p=>{
+      let tags = [];
+      try{ tags = typeof p.tags==='string' ? JSON.parse(p.tags) : (Array.isArray(p.tags)?p.tags:[]); }
+      catch(_){ tags = []; }
+      (byGuild[p.guild_id] = byGuild[p.guild_id] || []).push({
+        name: p.name, tags: tags, desc: p.description || ''
+      });
+    });
+    guilds = gRows.map(g=>({
+      id: g.id,
+      name: g.name,
+      guild: g.url || '',
+      desc: g.description || '',
+      stars: g.stars || 0,
+      platforms: byGuild[g.id] || []
+    }));
+    DATA_SOURCE = '☁ 云端数据';
+    buildFilterChips();
+    render(search.value);
+    if(showToast) toast('已同步云端最新数据');
+  }catch(err){
+    // 任何云端异常都不影响浏览：回退到内置备份
+    guilds = SEED.slice();
+    DATA_SOURCE = '内置备份';
+    buildFilterChips();
+    render(search.value);
+    if(showToast) toast('云端不可用，已显示内置备份');
+  }
+}
+
+// 先用内置数据秒开，再后台拉取云端覆盖
+render();
+loadCloud(false);
+</script>
+</body>
+</html>
