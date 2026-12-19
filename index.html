@@ -348,18 +348,18 @@
         <div class="nb-note">适合新手扣字</div>
         <div class="nb-row">
           <button type="button" class="nb-chip" data-nb="他趣">他趣</button>
+          <button type="button" class="nb-chip" data-nb="知聊">知聊</button>
           <button type="button" class="nb-chip" data-nb="觅友">觅友</button>
-          <button type="button" class="nb-chip" data-nb="闪糖">闪糖</button>
         </div>
         <div class="nb-row">
+          <button type="button" class="nb-chip" data-nb="闪糖">闪糖</button>
           <button type="button" class="nb-chip" data-nb="糖聊">糖聊</button>
           <button type="button" class="nb-chip" data-nb="青丝">青丝</button>
-          <button type="button" class="nb-chip" data-nb="花甜">花甜</button>
         </div>
         <div class="nb-row">
+          <button type="button" class="nb-chip" data-nb="花甜">花甜</button>
           <button type="button" class="nb-chip" data-nb="绵绵">绵绵</button>
           <button type="button" class="nb-chip" data-nb="饭友">饭友</button>
-          <button type="button" class="nb-chip" data-nb="友趣">友趣</button>
         </div>
         <div class="nb-tip">点平台名可直接查它属于哪些公会、有什么卖点。</div>
       </div>
@@ -731,7 +731,7 @@ const SEED = [
     {name:'伊连',tags:['安卓','暂停'],desc:'暂停推广'}
    ]},
   {id:9, name:'简单文化', url:'', guild:'https://jiandanwenhua.cn/login?invite=3E2C64EC&system=cmp73oxqc0000r6tjimk35w8j',
-   desc:'简单文化 · 28 个旗下平台，含双端 / 安卓、推送 / 搭讪 / 私信 / 视频台等玩法',
+   desc:'简单文化 · 29 个旗下平台，含双端 / 安卓、推送 / 搭讪 / 私信 / 视频台等玩法',
    platforms:[
     {name:'同城真心聊',tags:['双端','推送','搭讪'],desc:'映客旗下大流量台，与花甜互通；真人认证＋资料完善后使用，首页心动与私信有免费次数'},
     {name:'觅话',tags:['安卓','推送','搭讪'],desc:'以搭讪为主，可对已读未回用户多次补刀'},
@@ -760,7 +760,8 @@ const SEED = [
     {name:'月色伴聊',tags:['安卓','推送','搭讪','边锋'],desc:'边锋模式，系统推送＋主动搭讪，可推流、可调价'},
     {name:'暖心伴',tags:['双端','视频台'],desc:'视频流量台，视频多，可拉时长＋补刀，支持调价'},
     {name:'美伴',tags:['安卓','私信','视频'],desc:'无限私信＋主动拨打视频；女用户通过视频封面审核后可开启'},
-    {name:'同城伴聊',tags:['安卓','视频台','暂停'],desc:'暂停推广，即将下架；坐等视频台'}
+    {name:'同城伴聊',tags:['安卓','视频台','暂停'],desc:'暂停推广，即将下架；坐等视频台'},
+    {name:'知聊',tags:['双端','视频台','十年老平台'],desc:'大机构旗下平台，十年老牌；双端视频台'}
    ]}
 
 ];
@@ -772,11 +773,11 @@ const RECO = {
   1:{star:5, best:true},   // 星探邦
   3:{star:5, best:true},   // 天呐文化
   4:{star:5, best:true},   // 瑞丰传媒
-  5:{star:4},              // 聚火传媒
+  5:{star:3},              // 聚火传媒（降三星，排最后）
   6:{star:4},              // 满天星文化
-  7:{star:3},              // 诚信传媒
-  8:{star:3},              // 招财猫文化
-  9:{star:3}               // 简单文化
+  7:{star:4},              // 诚信传媒（升四星）
+  8:{star:4},              // 招财猫文化（升四星）
+  9:{star:5, best:true}    // 简单文化（优选）
 };
 function recoOf(g){ return RECO[g.id] || {star:3}; }
 function starsHtml(n){
@@ -784,7 +785,7 @@ function starsHtml(n){
   return '<span class="stars">' + '★'.repeat(n) + '<span class="stars-off">' + '★'.repeat(5-n) + '</span></span>';
 }
 // 按推荐顺序排列
-const SEED_ORDER = [1,2,3,4,5,6,7,8,9];
+const SEED_ORDER = [1,2,9,3,4,6,7,8,5];  // 星探/莱米/简单文化/天呐/瑞丰…聚火最后
 SEED.sort((a,b)=>SEED_ORDER.indexOf(a.id)-SEED_ORDER.indexOf(b.id));
 
 /* ===== 云服务：公开只读，从云端数据库读取公会/平台数据 ===== */
